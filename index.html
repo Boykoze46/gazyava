@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Газява</title>
+<style id="gs">
+html,body{height:100%;margin:0;background:#12102a;color:#f6efe2;font-family:"Trebuchet MS",Verdana,sans-serif}
+#gate{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#gate h1{font-size:44px;margin:0 0 6px;color:#ffd34d;letter-spacing:.05em}
+#gate p{margin:0 0 20px;font-size:18px;line-height:1.4}
+#gate input{box-sizing:border-box;width:100%;max-width:420px;font:20px "Trebuchet MS",Verdana,sans-serif;padding:13px 16px;border-radius:12px;border:3px solid #ffe2a0;background:#2a1c3e;color:#fff;text-align:center}
+#gate button{margin-top:14px;font:bold 19px "Trebuchet MS",Verdana,sans-serif;padding:13px 34px;border:0;border-radius:12px;background:#ffd34d;color:#1b1730;cursor:pointer}
+#gate button:disabled{opacity:.55;cursor:default}
+#gm{min-height:26px;margin-top:16px;font-size:17px}
+</style>
+</head>
+<body>
+<form id="gate"><h1>ГАЗЯВА</h1><p>Вход только для своих. Скажи пароль.</p><input id="gp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Пароль"><button id="gb">Войти</button><div id="gm" role="status"></div></form>
+<script>
+(function(){
+var ok=true;try{new Function('return async function(){const a={...{}};}');}catch(e){ok=false;}
+var m=document.getElementById('gm');
+if(!ok||!window.PointerEvent||!window.Promise||!window.fetch||!window.crypto||!crypto.subtle){document.getElementById('gb').disabled=true;m.textContent='Этот браузер слишком старый для игры. Открой ссылку в Google Chrome или Яндекс Браузере.';return;}
+var SALT='jy6JkafMJep5Z1bxhL+nGQ==',ITER=600000,CORE='8f2e8991-0.bin',SIZE=4851827,form=document.getElementById('gate'),inp=document.getElementById('gp'),btn=document.getElementById('gb'),busy=false,got=0,raw=null;
+function pct(){if(busy&&got<SIZE)m.textContent='Загружаю… '+Math.min(99,Math.floor(got/SIZE*100))+'%';}
+function load(url,tick,tries){return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open('GET',url);x.responseType='arraybuffer';x.onprogress=function(e){if(tick)tick(e.loaded);};
+ x.onload=function(){if(x.status==200)ok(x.response);else x.onerror();};x.onerror=function(){if(tries>0)setTimeout(function(){load(url,tick,tries-1).then(ok,no);},1500);else no(new Error('сеть'));};x.send();});}
+// качать начинаем сразу, пока вводят пароль
+function fetchCore(){raw=load(CORE,function(n){got=n;pct();},3);raw.then(function(){got=SIZE;},function(){});}
+fetchCore();
+function norm(s){return s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,'');}
+function mkKey(p){var s=Uint8Array.from(atob(SALT),function(c){return c.charCodeAt(0);});return crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']).then(function(b){return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:ITER},b,{name:'AES-GCM',length:256},false,['decrypt']);});}
+function dec(k,b){return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},k,new Uint8Array(b,12));}
+function enter(p){if(busy)return;busy=true;btn.disabled=true;m.textContent='Открываю…';pct();var key;
+ mkKey(p).then(function(k){key=k;return raw;}).then(function(b){m.textContent='Открываю…';return dec(key,b).catch(function(){throw new Error('пароль');});}).then(function(d){try{sessionStorage.setItem('gz',p);}catch(e){}go(key,d);}).catch(function(e){
+  busy=false;btn.disabled=false;try{sessionStorage.removeItem('gz');}catch(x){}
+  if(e.message=='пароль'){m.textContent='Не-а. Это не тот пароль.';inp.select();}else if(e.message=='сеть'){m.textContent='Интернет моргнул. Нажми «Войти» ещё раз.';fetchCore();}else{m.textContent='Что-то сломалось: '+e.message;}});}
+function go(key,d){
+ var n=new DataView(d).getUint32(0,true),M=JSON.parse(new TextDecoder().decode(new Uint8Array(d,4,n))),o=4+n;
+ window.PACK={};window.LATE={};
+ M.core.forEach(function(f){PACK[f[0]]=URL.createObjectURL(new Blob([new Uint8Array(d,o,f[2])],{type:f[1]}));o+=f[2];});
+ var give={};M.late.forEach(function(f){LATE[f[0]]=new Promise(function(r){give[f[0]]=r;});});
+ inp.blur();document.getElementById('gs').textContent=M.css;document.body.innerHTML=M.body;
+ M.js.forEach(function(t){var s=document.createElement('script');s.textContent=t;document.body.appendChild(s);});
+ // остальное — по одному, в том порядке, в каком понадобится
+ var i=0;(function next(){if(i>=M.late.length)return;var f=M.late[i++];load(f[2],null,8).then(function(b){return dec(key,b);}).then(function(b){PACK[f[0]]=URL.createObjectURL(new Blob([b],{type:f[1]}));delete LATE[f[0]];give[f[0]]();if(window.arrived)arrived(f[0]);}).catch(function(){}).then(next);})();
+}
+form.onsubmit=function(e){e.preventDefault();var p=norm(inp.value);if(p)enter(p);};
+var s=null;try{s=sessionStorage.getItem('gz');}catch(e){}if(s)enter(s);else inp.focus();
+})();
+</script>
+</body>
+</html>
