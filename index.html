@@ -25,7 +25,7 @@ html,body{height:100%;margin:0;background:#12102a;color:#f6efe2;font-family:"Tre
 var ok=true;try{new Function('return async function(){const a={...{}};}');}catch(e){ok=false;}
 var m=document.getElementById('gm');
 if(!ok||!window.PointerEvent||!window.Promise||!window.fetch||!window.crypto||!crypto.subtle){document.getElementById('gb').disabled=true;m.textContent='Этот браузер слишком старый для игры. Открой ссылку в Google Chrome или Яндекс Браузере.';return;}
-var SALT='jy6JkafMJep5Z1bxhL+nGQ==',ITER=600000,CORE='8f2e8991-0.bin',SIZE=4851827,form=document.getElementById('gate'),inp=document.getElementById('gp'),btn=document.getElementById('gb'),busy=false,got=0,raw=null;
+var SALT='uriNbEXHm+XgxNLt7s8fkA==',ITER=600000,CORE='bab88d6c-0.bin',SIZE=4898570,form=document.getElementById('gate'),inp=document.getElementById('gp'),btn=document.getElementById('gb'),busy=false,got=0,raw=null;
 function pct(){if(busy&&got<SIZE)m.textContent='Загружаю… '+Math.min(99,Math.floor(got/SIZE*100))+'%';}
 function load(url,tick,tries){return new Promise(function(ok,no){var x=new XMLHttpRequest();x.open('GET',url);x.responseType='arraybuffer';x.onprogress=function(e){if(tick)tick(e.loaded);};
  x.onload=function(){if(x.status==200)ok(x.response);else x.onerror();};x.onerror=function(){if(tries>0)setTimeout(function(){load(url,tick,tries-1).then(ok,no);},1500);else no(new Error('сеть'));};x.send();});}
